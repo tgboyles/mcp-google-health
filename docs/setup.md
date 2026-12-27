@@ -71,3 +71,21 @@ The script reads a week of steps, logs a 1 kcal test snack, reads it back, and d
 .venv/bin/pip install -e '.[dev]'
 .venv/bin/python -m pytest
 ```
+
+## Deployment
+
+Merging to `main` runs [deploy.yml](../.github/workflows/deploy.yml). It runs the tests, builds the image, and starts the new version without traffic. Live traffic moves only if that version passes a health check, and it moves back if the live check fails.
+
+The pipeline changes only the code. Change settings, secrets, and OAuth scopes in Google Cloud yourself.
+
+GitHub signs in through Workload Identity Federation, so there is no key to store. Google accepts only this repository's `main` branch. The `github-deploy` service account can push images and update the `health-mcp` service, and has no project-wide roles.
+
+To undo a deployment, list the versions and pick an earlier one:
+
+```sh
+gcloud run revisions list --service=health-mcp --region=us-central1 --project="$PROJECT_ID"
+gcloud run services update-traffic health-mcp --to-revisions=REVISION=100 \
+  --region=us-central1 --project="$PROJECT_ID"
+```
+
+The next merge to `main` replaces it, so revert the bad commit as well.

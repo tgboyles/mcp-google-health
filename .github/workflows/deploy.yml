@@ -1,0 +1,85 @@
+name: Test and deploy
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.14"
+          cache: pip
+      - run: pip install -r requirements.txt && pip install -e '.[dev]'
+      - run: python -m pytest
+
+  deploy:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: test
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    # One deployment at a time. A running one always finishes.
+    concurrency:
+      group: deploy
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      id-token: write # Exchanged for short-lived Google access. No key is stored.
+    env:
+      CLOUDSDK_CORE_PROJECT: mcp-health-f0c0e1
+      CLOUDSDK_CORE_DISABLE_PROMPTS: "1"
+      CLOUDSDK_RUN_REGION: us-central1
+      SERVICE: health-mcp
+      LIVE_URL: https://health-mcp-990101306722.us-central1.run.app
+      IMAGE: us-central1-docker.pkg.dev/mcp-health-f0c0e1/cloud-run-source-deploy/health-mcp
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v3.1.0
+        with:
+          workload_identity_provider: projects/990101306722/locations/global/workloadIdentityPools/github/providers/health-mcp
+          service_account: github-deploy@mcp-health-f0c0e1.iam.gserviceaccount.com
+
+      - name: Build and push the image
+        run: |
+          gcloud auth configure-docker us-central1-docker.pkg.dev
+          docker build --tag "$IMAGE:$GITHUB_SHA" .
+          docker push "$IMAGE:$GITHUB_SHA"
+
+      - name: Start the new version without traffic
+        run: |
+          gcloud run services update "$SERVICE" --image="$IMAGE:$GITHUB_SHA" --no-traffic --tag=candidate
+          gcloud run services describe "$SERVICE" --format=json > service.json
+          echo "NEW=$(jq -r .status.latestCreatedRevisionName service.json)" >> "$GITHUB_ENV"
+          echo "OLD=$(jq -r '.status.traffic[] | select(.percent == 100) | .revisionName' service.json)" >> "$GITHUB_ENV"
+          echo "CANDIDATE_URL=$(jq -r '.status.traffic[] | select(.tag == "candidate") | .url' service.json)" >> "$GITHUB_ENV"
+
+      - name: Check it, move live traffic, and check again
+        run: |
+          check() {
+            # A healthy server describes its sign-in and refuses requests without one.
+            local code
+            curl -fsS -m 60 -o /dev/null "$1/.well-known/oauth-authorization-server" || return 1
+            code=$(curl -sS -m 60 -o /dev/null -w '%{http_code}' -X POST "$1/mcp") || return 1
+            echo "$1 answered $code"
+            [ "$code" = 401 ]
+          }
+          echo "Replacing $OLD with $NEW"
+          check "$CANDIDATE_URL"
+          gcloud run services update-traffic "$SERVICE" --to-revisions="$NEW=100" --remove-tags=candidate
+          if ! check "$LIVE_URL"; then
+            gcloud run services update-traffic "$SERVICE" --to-revisions="$OLD=100"
+            echo "::error::The new version failed its live check. Traffic is back on $OLD."
+            exit 1
+          fi
