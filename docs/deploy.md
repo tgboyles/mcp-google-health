@@ -4,6 +4,16 @@ Finish steps 1, 2, and 5 of [setup.md](setup.md) first. You need the project, al
 
 Run these commands from the root of the repository, in one terminal session.
 
+## Contents
+
+- [1. Set the names](#1-set-the-names)
+- [2. Create the database and the server's account](#2-create-the-database-and-the-servers-account)
+- [3. Store the secrets](#3-store-the-secrets)
+- [4. Deploy](#4-deploy)
+- [5. Connect an agent](#5-connect-an-agent)
+- [Allow another person](#allow-another-person)
+- [Deploy from GitHub](#deploy-from-github)
+
 ## 1. Set the names
 
 ```sh
@@ -62,13 +72,12 @@ gcloud run deploy health-mcp --source=. --project="$PROJECT_ID" --region="$REGIO
   --set-secrets=GOOGLE_CLIENT_SECRET=google-client-secret:1,SIGNING_KEY=signing-key:1,ENCRYPTION_KEY=encryption-key:1
 ```
 
-The server has to be reachable from the internet for Claude to use it. Anyone can load the sign-in page, but only allowed accounts get past it.
+The server has to be reachable from the internet for agents to use it. Anyone can load the sign-in page, but only allowed accounts get past it.
 
-## 5. Connect Claude
+## 5. Connect an agent
 
 1. Under [Clients](https://console.cloud.google.com/auth/clients), open the Web application client and add your `PUBLIC_URL` followed by `/auth/callback` as an authorized redirect URI.
-2. In Claude's settings, add a custom connector with your `PUBLIC_URL` followed by `/mcp`.
-3. Sign in and grant every permission.
+2. Follow [Configuring Agents](../README.md#configuring-agents). Your server address is your `PUBLIC_URL` followed by `/mcp`.
 
 Google ends sign-ins after 7 days while the app's status is **Testing**. Changing it to **In production** under [Audience](https://console.cloud.google.com/auth/audience) should prevent that. The unverified app warning remains.
 
@@ -81,7 +90,7 @@ gcloud run services update health-mcp --project="$PROJECT_ID" --region="$REGION"
   --update-env-vars='^;^ALLOWED_EMAILS=you@example.com,friend@example.com'
 ```
 
-To remove someone, set the list again without them.
+Send them the server address and a link to [Configuring Agents](../README.md#configuring-agents). To remove someone, set the list again without them.
 
 ## Deploy from GitHub
 
