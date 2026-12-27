@@ -2,6 +2,16 @@
 
 These steps create what `scripts/check_access.py` needs. Use a personal Google account for the health data. Workspace accounts cannot link to Google Health.
 
+## Contents
+
+- [1. Create the project](#1-create-the-project)
+- [2. Configure the consent screen](#2-configure-the-consent-screen)
+- [3. Create a desktop client](#3-create-a-desktop-client)
+- [4. Run the check](#4-run-the-check)
+- [5. Run the server locally](#5-run-the-server-locally)
+- [Run the tests](#run-the-tests)
+- [Deployment](#deployment)
+
 ## 1. Create the project
 
 Project IDs are unique across Google Cloud, so choose your own. The ID cannot contain "google".

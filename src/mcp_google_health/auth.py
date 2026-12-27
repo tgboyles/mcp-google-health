@@ -13,10 +13,18 @@ from .config import SCOPES, Config
 
 logger = logging.getLogger(__name__)
 
+# Where sign-in may return to. Keep these narrow, since each receives a sign-in code.
 CLIENT_REDIRECTS = [
     "https://claude.ai/api/mcp/auth_callback",
+    "https://chatgpt.com/connector_platform_oauth_redirect",
+    # Gemini adds the user and server to the end. Other apps share this host, so the
+    # prefix is required.
+    "https://oauth-redirect.googleusercontent.com/r/user_bound_custom-mcp-*",
+    # Claude Code, then Gemini CLI.
     "http://localhost:*/callback",
     "http://127.0.0.1:*/callback",
+    "http://localhost:*/oauth/callback",
+    "http://127.0.0.1:*/oauth/callback",
 ]
 CLIENT_REGISTRATION_TTL = 30 * 24 * 3600
 

@@ -1,8 +1,24 @@
 # mcp-google-health
 
-An [MCP](https://modelcontextprotocol.io) server that connects Claude to Google Health. Tell Claude what you ate and it logs the meal. Ask how your sleep tracks with your steps and it runs the numbers.
+An [MCP](https://modelcontextprotocol.io) server that connects AI agents such as Claude to Google Health. Tell your agent what you ate and it logs the meal. Ask how your sleep tracks with your steps and it runs the numbers.
 
-This is a personal project. It is not affiliated with Google or Anthropic, and it does not give medical advice.
+This is a personal project. It is not affiliated with Google, Anthropic, or OpenAI, and it does not give medical advice.
+
+## Contents
+
+- [What it does](#what-it-does)
+- [How it works](#how-it-works)
+- [Request access](#request-access)
+- [Configuring Agents](#configuring-agents)
+  - [Claude](#claude)
+  - [Gemini](#gemini)
+  - [ChatGPT](#chatgpt)
+  - [If something goes wrong](#if-something-goes-wrong)
+- [Deploy your own](#deploy-your-own)
+- [Develop locally](#develop-locally)
+- [Submit a pull request](#submit-a-pull-request)
+- [Report a security problem](#report-a-security-problem)
+- [License](#license)
 
 ## What it does
 
@@ -30,16 +46,76 @@ Health data is read from Google when you ask for it. The server does not store i
 
 My server is private, and access is by invitation. To ask for it, email me at the address on [my GitHub profile](https://github.com/tgboyles). Include the Google account you use for Google Health and a sentence about how you plan to use it. Do not send health data. I may say no.
 
-If I add you, I will send you the server address. In Claude's settings, add it as a custom connector and sign in with that Google account. Google will warn you that the app is unverified. Accounts managed by a workplace or school do not work with Google Health.
+If I add you, I will send you the server address. Then follow [Configuring Agents](#configuring-agents). Accounts managed by a workplace or school do not work with Google Health.
 
 Know what you are agreeing to. Your health data passes through a server I run. Your sign-in tokens are encrypted, but I hold the key, so you are trusting me with access to your data. If that is not acceptable, run your own copy. You can withdraw access at any time from [your Google account](https://myaccount.google.com/connections).
+
+## Configuring Agents
+
+You need a server address and an account on its allowlist. The address ends in `/mcp`, such as `https://your-server.example/mcp`. Use your own in place of that one below.
+
+Every agent opens a Google sign-in page the first time. Use the account that was given access. Google warns that the app is unverified, so continue only if you trust whoever runs the server. Grant every permission, because sign-in is refused if any are missing.
+
+What you ask for is also sent to the company behind your agent, under its privacy terms.
+
+I use Claude. The ChatGPT and Gemini steps follow their documentation, but I have not confirmed them with a real account.
+
+### Claude
+
+1. On the web or in the desktop app, open the [connectors page](https://claude.ai/customize/connectors).
+2. Click **+ Add**, then **Add custom connector**.
+3. Enter the server address and continue. Keep the sign-in method Claude detects, which should be OAuth.
+4. Click **Add**, then connect and sign in.
+
+The connector also works in the mobile app once it is added. On Team and Enterprise plans, an owner has to add it first. See [Claude's guide](https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp).
+
+For Claude Code, run this command. Then run `/mcp` inside Claude Code to sign in.
+
+```sh
+claude mcp add --transport http --scope user google-health https://your-server.example/mcp
+```
+
+### Gemini
+
+Google limits custom apps to personal accounts in the US, in English, for people 18 or over. History must be on.
+
+1. On a computer, open [gemini.google.com](https://gemini.google.com).
+2. Go to **Settings**, then **Connected Apps**. If it is missing, click **Personal Intelligence** first.
+3. Under **Custom apps**, add a custom app and enter the server address. Leave the client ID and secret blank.
+4. Click **Next** and sign in.
+
+The app then works on the web and in the mobile app. Type `@` in a prompt to choose it. See [Google's guide](https://support.google.com/gemini/answer/17209137).
+
+For Gemini CLI, run this command. Then run `/mcp auth google-health` inside Gemini CLI to sign in.
+
+```sh
+gemini mcp add --transport http --scope user google-health https://your-server.example/mcp
+```
+
+### ChatGPT
+
+1. On the web, open [Plugins](https://chatgpt.com/plugins).
+2. Click the plus button, then **Add custom MCP server**.
+3. Enter a name. Under **Connection**, enter the server address.
+4. Choose **OAuth** for authentication and leave the client ID and secret blank.
+5. Review the risk warning, then click **Create as a plugin**.
+6. Install the plugin and sign in.
+
+Type `@` in a prompt to choose it. A workspace administrator may have to allow custom servers. See [OpenAI's guide](https://developers.openai.com/api/docs/guides/custom-mcp-server).
+
+### If something goes wrong
+
+- **Tools are missing.** Start a new chat. If that fails, remove the server from your agent and add it again.
+- **Sign-in fails the first time.** The server may have been waking up. Try again.
+- **You are asked to sign in every week.** Google ends sign-ins after 7 days while the server's Google app is in testing.
 
 ## Deploy your own
 
 You need a personal Google account, a Google Cloud project with billing, and the [gcloud CLI](https://cloud.google.com/sdk/docs/install).
 
 1. Follow [docs/setup.md](docs/setup.md) to create the project, the consent screen, and the OAuth clients.
-2. Follow [docs/deploy.md](docs/deploy.md) to put the server on Cloud Run and connect Claude to it.
+2. Follow [docs/deploy.md](docs/deploy.md) to put the server on Cloud Run.
+3. Connect your agent as described in [Configuring Agents](#configuring-agents).
 
 The server shuts down when idle, so the cost for one person should be low. Set a budget alert anyway.
 

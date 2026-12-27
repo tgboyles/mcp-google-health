@@ -99,11 +99,11 @@ def register(web, redirect=CALLBACK):
         "response_types": ["code"], "token_endpoint_auth_method": "none"})
 
 
-def sign_in(web):
+def sign_in(web, callback=CALLBACK):
     """Complete the flow and return the token endpoint's response."""
-    client_id = register(web).json()["client_id"]
+    client_id = register(web, callback).json()["client_id"]
     step = web.get("/authorize", params={
-        "client_id": client_id, "redirect_uri": CALLBACK, "response_type": "code",
+        "client_id": client_id, "redirect_uri": callback, "response_type": "code",
         "state": "claude-state", "code_challenge": CHALLENGE, "code_challenge_method": "S256",
         "resource": URL + "/mcp"})
     page = web.get(step.headers["location"])
@@ -115,11 +115,11 @@ def sign_in(web):
     assert query["access_type"] == ["offline"]
     assert set(query["scope"][0].split()) == set(SCOPES)
     back = web.get("/auth/callback", params={"code": "google-code", "state": query["state"][0]})
-    assert back.headers["location"].startswith(CALLBACK)
+    assert back.headers["location"].startswith(callback)
     code = parse_qs(urlparse(back.headers["location"]).query)["code"][0]
     return web.post("/token", data={
         "grant_type": "authorization_code", "client_id": client_id, "code": code,
-        "redirect_uri": CALLBACK, "code_verifier": VERIFIER, "resource": URL + "/mcp"})
+        "redirect_uri": callback, "code_verifier": VERIFIER, "resource": URL + "/mcp"})
 
 
 def call(web, method, params=None, token=None):
@@ -159,6 +159,35 @@ def test_allowed_account_can_use_tools(web):
         tokens["access_token"]).json()["result"]
     assert not result.get("isError")
     assert len(json.loads(result["content"][0]["text"])["days"]) == 2
+
+
+GEMINI = "https://oauth-redirect.googleusercontent.com/r/user_bound_custom-mcp-"
+
+
+@pytest.mark.parametrize("callback", [
+    "https://chatgpt.com/connector_platform_oauth_redirect",
+    GEMINI + "123456789-health_example_com",
+    "http://localhost:53124/callback",
+    "http://localhost:53124/oauth/callback",
+], ids=["ChatGPT", "Gemini", "Claude Code", "Gemini CLI"])
+def test_other_agents_can_sign_in(web, callback):
+    token = sign_in(web, callback).json()["access_token"]
+    assert call(web, "tools/list", token=token).status_code == 200
+
+
+@pytest.mark.parametrize("callback", [
+    "https://chatgpt.com/other",
+    "https://chatgpt.com.evil.example/connector_platform_oauth_redirect",
+    "https://oauth-redirect.googleusercontent.com/r/another-project",
+    "https://oauth-redirect.googleusercontent.com.evil.example/r/user_bound_custom-mcp-1",
+    "https://x@oauth-redirect.googleusercontent.com/r/user_bound_custom-mcp-1",
+    GEMINI + "1/../../another-project",
+    GEMINI + "1/%2e%2e/another-project",
+    GEMINI.replace("https", "http") + "1",
+    "http://localhost.evil.example:80/oauth/callback",
+])
+def test_lookalike_return_addresses_are_refused(web, callback):
+    assert register(web, callback).status_code == 400
 
 
 def test_time_without_offset_is_refused(web):
