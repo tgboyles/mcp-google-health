@@ -39,3 +39,35 @@ python3 scripts/check_access.py .secrets/client.json
 Google shows a warning that the app is unverified. Continue and grant every permission.
 
 The script reads a week of steps, logs a 1 kcal test snack, reads it back, and deletes it. It does not save tokens or health data.
+
+## 5. Run the server locally
+
+1. Under **Data Access**, also add `.health_metrics_and_measurements.readonly`, which covers weight.
+2. Under **Clients**, create a client of type **Web application**. Add this authorized redirect URI:
+
+   ```
+   http://localhost:8080/auth/callback
+   ```
+
+3. Download the JSON file and save it as `.secrets/web-client.json`.
+4. Install and start the server. Only the address you pass can sign in.
+
+   ```sh
+   python3.14 -m venv .venv
+   .venv/bin/pip install -r requirements.txt
+   .venv/bin/pip install --no-deps -e .
+   scripts/run_local.sh you@example.com
+   ```
+
+5. In another terminal, connect Claude Code. Then run `/mcp` inside Claude Code to sign in.
+
+   ```sh
+   claude mcp add --transport http google-health http://localhost:8080/mcp
+   ```
+
+## Run the tests
+
+```sh
+.venv/bin/pip install -e '.[dev]'
+.venv/bin/python -m pytest
+```
