@@ -1,0 +1,41 @@
+# Google Cloud setup
+
+These steps create what `scripts/check_access.py` needs. Use a personal Google account for the health data. Workspace accounts cannot link to Google Health.
+
+## 1. Create the project
+
+Project IDs are unique across Google Cloud, so choose your own. The ID cannot contain "google".
+
+```sh
+export PROJECT_ID=your-project-id
+gcloud projects create "$PROJECT_ID" --name="mcp-google-health"
+gcloud services enable health.googleapis.com --project="$PROJECT_ID"
+```
+
+## 2. Configure the consent screen
+
+Open <https://console.cloud.google.com/auth/overview> and select the project.
+
+1. Click **Get started**. Enter an app name and support email.
+2. Set the audience to **External**.
+3. Under **Audience**, leave the status as **Testing** and add your account as a test user.
+4. Under **Data Access**, add these Google Health API scopes:
+   - `.activity_and_fitness.readonly`
+   - `.nutrition.readonly`
+   - `.nutrition.writeonly`
+
+## 3. Create a desktop client
+
+Under **Clients**, create a client of type **Desktop app** and download the JSON file. Save it as `.secrets/client.json`. Git ignores that folder.
+
+The hosted server will need a separate client of type **Web application**.
+
+## 4. Run the check
+
+```sh
+python3 scripts/check_access.py .secrets/client.json
+```
+
+Google shows a warning that the app is unverified. Continue and grant every permission.
+
+The script reads a week of steps, logs a 1 kcal test snack, reads it back, and deletes it. It does not save tokens or health data.
