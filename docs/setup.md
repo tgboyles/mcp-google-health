@@ -54,8 +54,17 @@ The script reads a week of steps, logs a 1 kcal test snack, reads it back, and d
 
 1. Under **Data Access**, also add these scopes:
    - `.activity_and_fitness.writeonly`
+   - `.ecg.readonly`
    - `.health_metrics_and_measurements.readonly`
    - `.health_metrics_and_measurements.writeonly`
+   - `.irn.readonly`
+   - `.logged_symptoms.writeonly`
+   - `.mindfulness.readonly`
+   - `.mindfulness.writeonly`
+   - `.profile.readonly`
+   - `.profile.writeonly`
+   - `.settings.readonly`
+   - `.settings.writeonly`
    - `.sleep.readonly`
    - `.sleep.writeonly`
 2. Under **Clients**, create a client of type **Web application**. Add this authorized redirect URI:
