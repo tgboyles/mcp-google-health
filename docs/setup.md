@@ -79,6 +79,8 @@ The script reads a week of steps, logs a 1 kcal test snack, reads it back, and d
 
 ## Deployment
 
+To set up a server for the first time, see [deploy.md](deploy.md).
+
 Merging to `main` runs [deploy.yml](../.github/workflows/deploy.yml). It runs the tests, builds the image, and starts the new version without traffic. Live traffic moves only if that version passes a health check, and it moves back if the live check fails.
 
 The pipeline changes only the code. Change settings, secrets, and OAuth scopes in Google Cloud yourself.
