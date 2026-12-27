@@ -83,6 +83,8 @@ Merging to `main` runs [deploy.yml](../.github/workflows/deploy.yml). It runs th
 
 The pipeline changes only the code. Change settings, secrets, and OAuth scopes in Google Cloud yourself.
 
+Each successful deployment also publishes a GitHub release with notes from the merged pull requests. The patch number goes up by one each time. To start a new series, change `version` in `pyproject.toml`, such as to `0.2.0`.
+
 GitHub signs in through Workload Identity Federation, so there is no key to store. Google accepts only this repository's `main` branch. The `github-deploy` service account can push images and update the `health-mcp` service, and has no project-wide roles.
 
 To undo a deployment, list the versions and pick an earlier one:

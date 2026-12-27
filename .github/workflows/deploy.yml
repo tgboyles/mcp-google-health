@@ -83,3 +83,35 @@ jobs:
             echo "::error::The new version failed its live check. Traffic is back on $OLD."
             exit 1
           fi
+
+  release:
+    needs: deploy
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    concurrency:
+      group: release
+      cancel-in-progress: false
+    permissions:
+      contents: write # Creates the tag and the release.
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Publish the next version
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # pyproject.toml sets the major and minor version. The patch number counts up.
+          series=v$(sed -nE 's/^version = "([0-9]+\.[0-9]+)\.[0-9]+"$/\1/p' pyproject.toml)
+          [[ $series =~ ^v[0-9]+\.[0-9]+$ ]] || { echo "::error::No version in pyproject.toml"; exit 1; }
+          tags=$(gh api --paginate "repos/$GITHUB_REPOSITORY/git/matching-refs/tags/$series." \
+            --jq '.[] | "\(.object.sha) \(.ref)"')
+          if grep -q "^$GITHUB_SHA " <<< "$tags"; then
+            echo "This commit already has a release."
+            exit 0
+          fi
+          last=$(sed -nE 's/^.*\.([0-9]+)$/\1/p' <<< "$tags" | sort -n | tail -1)
+          next="$series.$(( ${last:--1} + 1 ))"
+          gh release create "$next" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title "$next" --generate-notes
