@@ -7,7 +7,7 @@ import pytest
 from fastmcp.exceptions import ToolError
 
 from mcp_google_health.health import HealthClient, HealthError
-from mcp_google_health.server import Food, save_meal, summarize_days
+from mcp_google_health.server import Food, relate, save_meal, summarize_days
 
 EATEN = datetime(2026, 1, 31, 8, 0, tzinfo=timezone(timedelta(hours=-5)))
 EGGS = Food(name="Eggs (2)", calories=140, protein_g=12, carbs_g=1, fat_g=10, sodium_mg=140)
@@ -20,7 +20,7 @@ class FakeHealth:
     def __init__(self):
         self.meals, self.creates, self.ranges = [], 0, []
         self.on_create = None
-        self.rollups = {}
+        self.rollups, self.sessions = {}, {}
         self.fail_reads = []
 
     def __call__(self, request):
@@ -30,6 +30,9 @@ class FakeHealth:
         if request.url.path.endswith(":dailyRollUp"):
             return self.rollup(request)
         if request.method == "GET":
+            if request.url.path.endswith(":reconcile"):
+                kind = request.url.path.split("/")[-2]
+                return httpx.Response(200, json={"dataPoints": self.sessions.get(kind, [])})
             query = parse_qs(urlparse(str(request.url)).query)
             assert query["dataSourceFamily"] == ["users/me/dataSourceFamilies/self-sources"]
             # Google rejects start_time for this data type.
@@ -157,8 +160,27 @@ async def test_summary_keeps_missing_days_null_and_zero_as_zero(client, fake):
         "hydration-log": {first: point(first, hydrationLog={
             "amountConsumed": {"millilitersSum": 750}})},
         "weight": {second: point(second, weight={"weightGramsAvg": 80123})},
+        "body-fat": {second: point(second, bodyFat={"bodyFatPercentageAvg": 21.46})},
     }
+    def interval(start, end):
+        return {"startTime": start, "startUtcOffset": "-18000s",
+                "endTime": end, "endUtcOffset": "-18000s"}
+    fake.sessions = {
+        # Woke on March 2 local time, then napped. One has a total from Google, one does not.
+        "sleep": [
+            {"sleep": {"interval": interval("2026-03-02T04:00:00Z", "2026-03-02T12:00:00Z"),
+                       "summary": {"minutesAsleep": "420"}}},
+            {"sleep": {"interval": interval("2026-03-02T19:00:00Z", "2026-03-02T19:30:00Z")}}],
+        # 9 PM on March 1 local time is already March 2 in UTC.
+        "exercise": [{"exercise": {
+            "interval": interval("2026-03-02T02:00:00Z", "2026-03-02T03:00:00Z"),
+            "activeDuration": "2700s"}}],
+        "daily-resting-heart-rate": [{"dailyRestingHeartRate": {
+            "date": {"year": 2026, "month": 3, "day": 1}, "beatsPerMinute": "58"}}]}
     result = await summarize_days(client, first, date(2026, 3, 3))
+    new = ("exercise_minutes", "sleep_hours", "resting_heart_rate", "body_fat_pct")
+    assert [[row.pop(key) for key in new] for row in result["days"]] == [
+        [45, None, 58, None], [None, 7.5, None, 21.5], [None, None, None, None]]
     assert result["days"] == [
         {"date": "2026-03-01", "calories": 1850, "protein_g": 90, "carbs_g": 200,
          "fat_g": 70.3, "water_ml": 750, "steps": 3822, "weight_kg": None},
@@ -166,7 +188,9 @@ async def test_summary_keeps_missing_days_null_and_zero_as_zero(client, fake):
          "fat_g": None, "water_ml": None, "steps": 0, "weight_kg": 80.12},
         {"date": "2026-03-03", "calories": None, "protein_g": None, "carbs_g": None,
          "fat_g": None, "water_ml": None, "steps": None, "weight_kg": None}]
-    assert result["days_with_data"] == {"calories": 1, "water_ml": 1, "steps": 2, "weight_kg": 1}
+    assert result["days_with_data"] == {
+        "calories": 1, "water_ml": 1, "steps": 2, "exercise_minutes": 1, "sleep_hours": 1,
+        "resting_heart_rate": 1, "weight_kg": 1, "body_fat_pct": 1}
 
 
 async def test_long_ranges_are_split_without_gaps(client, fake):
@@ -189,3 +213,16 @@ async def test_bad_ranges(client):
         await summarize_days(client, date(2026, 1, 2), date(2026, 1, 1))
     with pytest.raises(ToolError, match="at most"):
         await summarize_days(client, date(2025, 1, 1), date(2026, 1, 2))
+
+
+async def test_relationship_reads_earlier_weights_to_fill_the_average(client, fake):
+    first = date(2026, 3, 1)
+    days = [first + timedelta(days=n) for n in range(-13, 14)]
+    fake.rollups = {
+        "steps": {d: point(d, steps={"countSum": str(1000 + 7 * n)}) for n, d in enumerate(days)},
+        "weight": {d: point(d, weight={"weightGramsAvg": 80000 - 100 * n})
+                   for n, d in enumerate(days)}}
+    result = await relate(client, "steps", "weight_kg_7day_avg", first, days[-1], 0)
+    assert (result["correlation"], result["days_compared"]) == (-1, 14)
+    with pytest.raises(ToolError, match="different"):
+        await relate(client, "steps", "steps", first, days[-1], 0)

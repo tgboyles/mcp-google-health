@@ -42,7 +42,12 @@ The script reads a week of steps, logs a 1 kcal test snack, reads it back, and d
 
 ## 5. Run the server locally
 
-1. Under **Data Access**, also add `.health_metrics_and_measurements.readonly`, which covers weight.
+1. Under **Data Access**, also add these scopes:
+   - `.activity_and_fitness.writeonly`
+   - `.health_metrics_and_measurements.readonly`
+   - `.health_metrics_and_measurements.writeonly`
+   - `.sleep.readonly`
+   - `.sleep.writeonly`
 2. Under **Clients**, create a client of type **Web application**. Add this authorized redirect URI:
 
    ```
