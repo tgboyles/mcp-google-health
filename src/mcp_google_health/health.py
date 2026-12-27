@@ -6,6 +6,7 @@ import httpx
 
 API = "https://health.googleapis.com/v4/"
 SELF_SOURCES = "users/me/dataSourceFamilies/self-sources"
+ENTRY_TYPES = {"meal": "nutrition-log", "water": "hydration-log"}
 READ_ATTEMPTS = 3
 RETRY_STATUSES = {429, 503, 504}
 
@@ -79,47 +80,76 @@ class HealthClient:
                 return days
             body["pageToken"] = page["nextPageToken"]
 
-    async def own_meal_names(self, eaten_at: datetime):
-        """Return the names of foods this app already logged at exactly this time."""
-        params = {
-            "filter": f'nutrition_log.interval.start_time >= "{_utc(eaten_at)}" AND '
-                      f'nutrition_log.interval.start_time < '
-                      f'"{_utc(eaten_at + timedelta(seconds=1))}"',
-            "dataSourceFamily": SELF_SOURCES,
-        }
-        names = set()
+    async def _own_points(self, data_type, filter):
+        """Return the entries this app added that match a filter."""
+        params = {"filter": filter, "dataSourceFamily": SELF_SOURCES}
+        points = []
         while True:
             page = await self._read(
-                "GET", "users/me/dataTypes/nutrition-log/dataPoints", params=params)
-            for point in page.get("dataPoints", []):
-                names.add(point.get("nutritionLog", {}).get("foodDisplayName"))
+                "GET", f"users/me/dataTypes/{data_type}/dataPoints", params=params)
+            points += page.get("dataPoints", [])
             if not page.get("nextPageToken"):
-                return names
+                return points
             params["pageToken"] = page["nextPageToken"]
 
+    async def _own_points_at(self, data_type, moment: datetime):
+        field = data_type.replace("-", "_") + ".interval.start_time"
+        return await self._own_points(
+            data_type, f'{field} >= "{_utc(moment)}" AND '
+                       f'{field} < "{_utc(moment + timedelta(seconds=1))}"')
+
+    async def own_meal_names(self, eaten_at: datetime):
+        """Return the names of foods this app already logged at exactly this time."""
+        points = await self._own_points_at("nutrition-log", eaten_at)
+        return {p.get("nutritionLog", {}).get("foodDisplayName") for p in points}
+
+    async def own_water_amounts(self, drunk_at: datetime):
+        """Return the amounts in mL this app already logged at exactly this time."""
+        points = await self._own_points_at("hydration-log", drunk_at)
+        return {p.get("hydrationLog", {}).get("amountConsumed", {}).get("milliliters")
+                for p in points}
+
+    async def own_entries(self, kind, start: date, end: date):
+        """Return entries this app added from start through end, in the user's local time."""
+        data_type = ENTRY_TYPES[kind]
+        field = data_type.replace("-", "_") + ".interval.civil_start_time"
+        return await self._own_points(
+            data_type, f'{field} >= "{start}" AND {field} < "{end + timedelta(days=1)}"')
+
     async def create_meal(self, name, meal_type, eaten_at: datetime, nutrition):
-        """Log one food.
+        """Log one food."""
+        await self._create("nutrition-log", "nutritionLog", eaten_at, {
+            "foodDisplayName": name, "mealType": meal_type, **nutrition})
+
+    async def create_water(self, amount_ml, drunk_at: datetime):
+        await self._create("hydration-log", "hydrationLog", drunk_at, {
+            "amountConsumed": {"milliliters": amount_ml}})
+
+    async def _create(self, data_type, field, moment: datetime, values):
+        """Add one entry.
 
         Sent once only. The API ignores client IDs, so repeating a request that
-        timed out could log the food twice.
+        timed out could log the entry twice.
         """
-        offset = f"{int(eaten_at.utcoffset().total_seconds())}s"
-        log = {
-            "interval": {
-                "startTime": _utc(eaten_at), "startUtcOffset": offset,
-                "endTime": _utc(eaten_at + timedelta(seconds=1)), "endUtcOffset": offset},
-            "foodDisplayName": name,
-            "mealType": meal_type,
-            **nutrition,
-        }
+        offset = f"{int(moment.utcoffset().total_seconds())}s"
+        interval = {"startTime": _utc(moment), "startUtcOffset": offset,
+                    "endTime": _utc(moment + timedelta(seconds=1)), "endUtcOffset": offset}
+        await self._write(f"users/me/dataTypes/{data_type}/dataPoints",
+                          {field: {"interval": interval, **values}})
+
+    async def delete(self, data_type, names):
+        """Permanently delete entries of one type by resource name."""
+        await self._write(f"users/me/dataTypes/{data_type}/dataPoints:batchDelete",
+                          {"names": names})
+
+    async def _write(self, path, body):
+        """Send a change once and raise unless Google confirms it."""
         try:
-            response = await self._http.post(
-                API + "users/me/dataTypes/nutrition-log/dataPoints",
-                headers=self._headers, json={"nutritionLog": log})
+            response = await self._http.post(API + path, headers=self._headers, json=body)
         except (httpx.ConnectError, httpx.ConnectTimeout, httpx.PoolTimeout):
             raise HealthError("Could not reach Google Health.") from None
         except httpx.TransportError:
-            raise UncertainWrite("Google Health did not confirm the entry.") from None
+            raise UncertainWrite("Google Health did not confirm the change.") from None
         if response.status_code >= 500:
             raise UncertainWrite(_message(response))
         if not response.is_success:
@@ -127,6 +157,6 @@ class HealthClient:
         operation = response.json()
         if operation.get("error"):
             raise HealthError(
-                f"Google Health rejected the entry: {operation['error'].get('message')}")
+                f"Google Health rejected the change: {operation['error'].get('message')}")
         if not operation.get("done"):
-            raise UncertainWrite("Google Health has not finished saving the entry.")
+            raise UncertainWrite("Google Health has not finished saving the change.")

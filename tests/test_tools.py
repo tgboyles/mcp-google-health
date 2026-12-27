@@ -145,17 +145,19 @@ async def test_summary_keeps_missing_days_null_and_zero_as_zero(client, fake):
             "energy": {"kcalSum": 1850.4}, "totalCarbohydrate": {"gramsSum": 200},
             "totalFat": {"gramsSum": 70.26},
             "nutrients": [{"nutrient": "PROTEIN", "quantity": {"gramsSum": 90}}]})},
+        "hydration-log": {first: point(first, hydrationLog={
+            "amountConsumed": {"millilitersSum": 750}})},
         "weight": {second: point(second, weight={"weightGramsAvg": 80123})},
     }
     result = await summarize_days(client, first, date(2026, 3, 3))
     assert result["days"] == [
         {"date": "2026-03-01", "calories": 1850, "protein_g": 90, "carbs_g": 200,
-         "fat_g": 70.3, "steps": 3822, "weight_kg": None},
+         "fat_g": 70.3, "water_ml": 750, "steps": 3822, "weight_kg": None},
         {"date": "2026-03-02", "calories": None, "protein_g": None, "carbs_g": None,
-         "fat_g": None, "steps": 0, "weight_kg": 80.12},
+         "fat_g": None, "water_ml": None, "steps": 0, "weight_kg": 80.12},
         {"date": "2026-03-03", "calories": None, "protein_g": None, "carbs_g": None,
-         "fat_g": None, "steps": None, "weight_kg": None}]
-    assert result["days_with_data"] == {"calories": 1, "steps": 2, "weight_kg": 1}
+         "fat_g": None, "water_ml": None, "steps": None, "weight_kg": None}]
+    assert result["days_with_data"] == {"calories": 1, "water_ml": 1, "steps": 2, "weight_kg": 1}
 
 
 async def test_long_ranges_are_split_without_gaps(client, fake):
