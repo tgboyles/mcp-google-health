@@ -32,8 +32,10 @@ class FakeHealth:
         if request.method == "GET":
             query = parse_qs(urlparse(str(request.url)).query)
             assert query["dataSourceFamily"] == ["users/me/dataSourceFamilies/self-sources"]
-            assert '>= "2026-01-31T13:00:00Z"' in query["filter"][0]
-            assert '< "2026-01-31T13:00:01Z"' in query["filter"][0]
+            # Google rejects start_time for this data type.
+            assert query["filter"] == [
+                'nutrition_log.interval.civil_start_time >= "2026-01-30" AND '
+                'nutrition_log.interval.civil_start_time < "2026-02-02"']
             return httpx.Response(200, json={"dataPoints": [{"nutritionLog": m} for m in self.meals]})
         self.creates += 1
         meal = json.loads(request.content)["nutritionLog"]
@@ -93,6 +95,13 @@ async def test_repeating_a_call_logs_nothing_twice(client, fake):
     result = await save_meal(client, [EGGS, TOAST], "BREAKFAST", EATEN)
     assert statuses(result) == ["already_logged", "logged"]
     assert len(fake.meals) == 2
+
+
+async def test_repeat_is_matched_by_moment_not_offset(client, fake):
+    await save_meal(client, [EGGS], "BREAKFAST", EATEN)
+    same = await save_meal(client, [EGGS], "BREAKFAST", EATEN.astimezone(timezone.utc))
+    later = await save_meal(client, [EGGS], "BREAKFAST", EATEN + timedelta(minutes=1))
+    assert statuses(same) == ["already_logged"] and statuses(later) == ["logged"]
 
 
 async def test_timeout_after_saving_is_found_and_not_resent(client, fake):

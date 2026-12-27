@@ -1,5 +1,6 @@
 """Water, listing and deleting, against a small stand-in for Google Health."""
 import json
+import re
 from datetime import date, datetime, timedelta, timezone
 
 import httpx
@@ -22,6 +23,11 @@ class FakeHealth:
         self.requests.append(request)
         if request.method == "GET":
             assert request.url.params["dataSourceFamily"].endswith("/self-sources")
+            # Google rejects start_time for these data types.
+            kind = request.url.path.split("/")[-2].replace("-", "_")
+            field, day = kind + r"\.interval\.civil_start_time", r'"\d{4}-\d\d-\d\d"'
+            assert re.fullmatch(f"{field} >= {day} AND {field} < {day}",
+                                request.url.params["filter"])
             page = int(request.url.params.get("pageToken", 0))
             body = {"dataPoints": self.points[page:page + 1]}
             if page + 1 < len(self.points):

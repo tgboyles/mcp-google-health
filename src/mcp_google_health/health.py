@@ -92,29 +92,33 @@ class HealthClient:
                 return points
             params["pageToken"] = page["nextPageToken"]
 
-    async def _own_points_at(self, data_type, moment: datetime):
-        field = data_type.replace("-", "_") + ".interval.start_time"
-        return await self._own_points(
-            data_type, f'{field} >= "{_utc(moment)}" AND '
-                       f'{field} < "{_utc(moment + timedelta(seconds=1))}"')
-
-    async def own_meal_names(self, eaten_at: datetime):
-        """Return the names of foods this app already logged at exactly this time."""
-        points = await self._own_points_at("nutrition-log", eaten_at)
-        return {p.get("nutritionLog", {}).get("foodDisplayName") for p in points}
-
-    async def own_water_amounts(self, drunk_at: datetime):
-        """Return the amounts in mL this app already logged at exactly this time."""
-        points = await self._own_points_at("hydration-log", drunk_at)
-        return {p.get("hydrationLog", {}).get("amountConsumed", {}).get("milliliters")
-                for p in points}
-
-    async def own_entries(self, kind, start: date, end: date):
-        """Return entries this app added from start through end, in the user's local time."""
-        data_type = ENTRY_TYPES[kind]
+    async def _own_points_on(self, data_type, start: date, end: date):
+        # Meals and water can only be filtered by local time. The API rejects start_time.
         field = data_type.replace("-", "_") + ".interval.civil_start_time"
         return await self._own_points(
             data_type, f'{field} >= "{start}" AND {field} < "{end + timedelta(days=1)}"')
+
+    async def _own_logs_at(self, data_type, key, moment: datetime):
+        """Return this app's entries at exactly this moment, whatever their UTC offset."""
+        day = timedelta(days=1)
+        points = await self._own_points_on(data_type, moment.date() - day, moment.date() + day)
+        logs = [point[key] for point in points if key in point]
+        return [log for log in logs
+                if datetime.fromisoformat(log["interval"]["startTime"]) == moment]
+
+    async def own_meal_names(self, eaten_at: datetime):
+        """Return the names of foods this app already logged at exactly this time."""
+        logs = await self._own_logs_at("nutrition-log", "nutritionLog", eaten_at)
+        return {log.get("foodDisplayName") for log in logs}
+
+    async def own_water_amounts(self, drunk_at: datetime):
+        """Return the amounts in mL this app already logged at exactly this time."""
+        logs = await self._own_logs_at("hydration-log", "hydrationLog", drunk_at)
+        return {log.get("amountConsumed", {}).get("milliliters") for log in logs}
+
+    async def own_entries(self, kind, start: date, end: date):
+        """Return entries this app added from start through end, in the user's local time."""
+        return await self._own_points_on(ENTRY_TYPES[kind], start, end)
 
     async def create_meal(self, name, meal_type, eaten_at: datetime, nutrition):
         """Log one food."""
