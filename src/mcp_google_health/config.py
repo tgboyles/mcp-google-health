@@ -7,9 +7,13 @@ SCOPES = [
     "openid",
     "https://www.googleapis.com/auth/userinfo.email",
     SCOPE_PREFIX + "activity_and_fitness.readonly",
+    SCOPE_PREFIX + "activity_and_fitness.writeonly",
     SCOPE_PREFIX + "health_metrics_and_measurements.readonly",
+    SCOPE_PREFIX + "health_metrics_and_measurements.writeonly",
     SCOPE_PREFIX + "nutrition.readonly",
     SCOPE_PREFIX + "nutrition.writeonly",
+    SCOPE_PREFIX + "sleep.readonly",
+    SCOPE_PREFIX + "sleep.writeonly",
 ]
 
 
