@@ -4,6 +4,9 @@ on:
   pull_request:
   push:
     branches: [main]
+  schedule:
+    # Rebuild monthly so the image picks up base-image and dependency patches.
+    - cron: "17 9 3 * *"
 
 permissions:
   contents: read
@@ -21,10 +24,13 @@ jobs:
           python-version: "3.14"
           cache: pip
       - run: pip install -r requirements.txt && pip install -e '.[dev]'
+      - run: python -m ruff check
       - run: python -m pytest
+      - name: Check dependencies for known vulnerabilities
+        run: pip install --quiet pip-audit && python -m pip_audit
 
   deploy:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main' && contains(fromJSON('["push", "schedule"]'), github.event_name)
     needs: test
     runs-on: ubuntu-24.04
     timeout-minutes: 15

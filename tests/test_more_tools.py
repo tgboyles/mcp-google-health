@@ -357,7 +357,8 @@ async def test_only_foods_from_search_can_be_edited(client, fake):
     assert fake.changes == []
     store(fake, "nutrition-log", log | {
         "food": "users/1/dataTypes/food/dataPoints/9",
-        "serving": {"amount": 1, "foodMeasurementUnit": "u", "foodMeasurementUnitDisplayName": "x"}})
+        "serving": {"amount": 1, "foodMeasurementUnit": "u",
+                    "foodMeasurementUnitDisplayName": "x"}})
     await change_entry(client, name, {"servings": 2})
     # Stale nutrition is left out so Google works it out again.
     assert fake.changes[0]["nutritionLog"] == {

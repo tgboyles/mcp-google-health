@@ -25,7 +25,8 @@ class FakeHealth:
 
     def __call__(self, request):
         assert request.headers["Authorization"] == "Bearer token"
-        if self.fail_reads and not (request.method == "POST" and request.url.path.endswith("dataPoints")):
+        creating = request.method == "POST" and request.url.path.endswith("dataPoints")
+        if self.fail_reads and not creating:
             return httpx.Response(self.fail_reads.pop(0), json={"error": {"message": "busy"}})
         if request.url.path.endswith(":dailyRollUp"):
             return self.rollup(request)
@@ -39,7 +40,8 @@ class FakeHealth:
             assert query["filter"] == [
                 'nutrition_log.interval.civil_start_time >= "2026-01-30" AND '
                 'nutrition_log.interval.civil_start_time < "2026-02-02"']
-            return httpx.Response(200, json={"dataPoints": [{"nutritionLog": m} for m in self.meals]})
+            return httpx.Response(
+                200, json={"dataPoints": [{"nutritionLog": m} for m in self.meals]})
         self.creates += 1
         meal = json.loads(request.content)["nutritionLog"]
         if self.on_create:
