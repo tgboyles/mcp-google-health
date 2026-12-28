@@ -14,6 +14,7 @@ This is a personal project. It is not affiliated with Google, Anthropic, or Open
   - [Gemini](#gemini)
   - [ChatGPT](#chatgpt)
   - [If something goes wrong](#if-something-goes-wrong)
+- [Get help or suggest a feature](#get-help-or-suggest-a-feature)
 - [Deploy your own](#deploy-your-own)
 - [Develop locally](#develop-locally)
 - [Submit a pull request](#submit-a-pull-request)
@@ -125,6 +126,18 @@ Type `@` in a prompt to choose it. A workspace administrator may have to allow c
 - **Sign-in fails the first time.** The server may have been waking up. Try again.
 - **You are asked to sign in every week.** Google ends sign-ins after 7 days while the server's Google app is in testing.
 
+If none of that helps, ask in [Discussions](#get-help-or-suggest-a-feature).
+
+## Get help or suggest a feature
+
+Use [GitHub Discussions](https://github.com/tgboyles/mcp-google-health/discussions) for everything except access requests and security problems.
+
+- To report a bug or ask a question, start a discussion in [Q&A](https://github.com/tgboyles/mcp-google-health/discussions/new?category=q-a).
+- To request a feature or propose a change, start one in [Ideas](https://github.com/tgboyles/mcp-google-health/discussions/new?category=ideas).
+- Search first, since someone may have asked already.
+
+Discussions are public. Do not post health data, tokens, or your email address. Report security problems privately, as described in [Report a security problem](#report-a-security-problem).
+
 ## Deploy your own
 
 You need a personal Google account, a Google Cloud project with billing, and the [gcloud CLI](https://cloud.google.com/sdk/docs/install).
@@ -165,7 +178,7 @@ To run the server against your own Google Health account, follow [docs/setup.md]
 
 ## Submit a pull request
 
-1. For anything large, email me before you write it.
+1. For anything large, propose it in [Ideas](https://github.com/tgboyles/mcp-google-health/discussions/new?category=ideas) before you write it.
 2. Fork the repository and create a branch.
 3. Make one change per pull request, and add tests for new behavior.
 4. Run the linter and the tests.
@@ -177,7 +190,7 @@ Never commit credentials or real health data, including in tests and screenshots
 
 ## Report a security problem
 
-Do not open a public pull request for it. Email me at the address on [my GitHub profile](https://github.com/tgboyles).
+Use [private vulnerability reporting](https://github.com/tgboyles/mcp-google-health/security/advisories/new), not a public pull request. See [SECURITY.md](SECURITY.md) for what to include.
 
 ## License
 
