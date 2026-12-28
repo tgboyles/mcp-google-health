@@ -177,7 +177,7 @@ Never commit credentials or real health data, including in tests and screenshots
 
 ## Report a security problem
 
-Do not open a public pull request for it. Email me at the address on [my GitHub profile](https://github.com/tgboyles).
+Use [private vulnerability reporting](https://github.com/tgboyles/mcp-google-health/security/advisories/new), not a public pull request. See [SECURITY.md](SECURITY.md) for what to include.
 
 ## License
 
