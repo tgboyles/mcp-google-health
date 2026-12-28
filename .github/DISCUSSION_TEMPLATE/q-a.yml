@@ -1,0 +1,50 @@
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Use this for bugs and questions. Report security problems privately through [SECURITY.md](https://github.com/tgboyles/mcp-google-health/blob/main/SECURITY.md) instead.
+
+        Do not post health data, tokens, or your email address. Replace real values with made-up ones.
+  - type: dropdown
+    id: kind
+    attributes:
+      label: Kind
+      options:
+        - Bug
+        - Question
+    validations:
+      required: true
+  - type: dropdown
+    id: agent
+    attributes:
+      label: Agent
+      options:
+        - Claude (web, desktop, or mobile)
+        - Claude Code
+        - ChatGPT
+        - Gemini
+        - Gemini CLI
+        - Other
+    validations:
+      required: true
+  - type: input
+    id: tool
+    attributes:
+      label: Tool
+      description: The tool that failed, such as log_meal. Leave blank if you are not sure.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you asked, what you expected, and what happened instead. Include the error message.
+    validations:
+      required: true
+  - type: dropdown
+    id: server
+    attributes:
+      label: Server
+      options:
+        - The hosted server
+        - My own copy
+    validations:
+      required: true
