@@ -136,6 +136,8 @@ Use [GitHub Discussions](https://github.com/tgboyles/mcp-google-health/discussio
 - To request a feature or propose a change, start one in [Ideas](https://github.com/tgboyles/mcp-google-health/discussions/new?category=ideas).
 - Search first, since someone may have asked already.
 
+To report something that is hard to use with assistive technology, see [ACCESSIBILITY.md](ACCESSIBILITY.md).
+
 Discussions are public. Do not post health data, tokens, or your email address. Report security problems privately, as described in [Report a security problem](#report-a-security-problem).
 
 ## Deploy your own
