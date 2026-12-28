@@ -151,8 +151,10 @@ def test_allowed_account_can_use_tools(web):
 
     tools = call(web, "tools/list", token=tokens["access_token"]).json()["result"]["tools"]
     assert {t["name"] for t in tools} == {
-        "log_meal", "log_water", "log_measurement", "log_exercise", "log_sleep", "list_entries",
-        "delete_entries", "get_daily_summary", "analyze_relationship"}
+        "log_meal", "log_water", "log_measurement", "log_exercise", "log_sleep", "log_mood",
+        "log_symptoms", "search_foods", "log_found_food", "list_entries", "update_entry",
+        "delete_entries", "get_daily_summary", "get_daily_metrics", "get_timeline",
+        "analyze_relationship", "get_profile", "update_settings", "list_devices"}
     result = call(web, "tools/call", {
         "name": "get_daily_summary",
         "arguments": {"start_date": "2026-03-01", "end_date": "2026-03-02"}},

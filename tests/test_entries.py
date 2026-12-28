@@ -103,7 +103,8 @@ async def test_lists_every_page_in_local_time(client, fake):
     result = await find_entries(client, "meal", date(2026, 1, 31), date(2026, 1, 31), own=True)
     assert result["entries"][1] == {
         "id": f"{MEAL}1", "time": "2026-01-31T22:00:00-05:00", "name": "Food 1",
-        "meal_type": "SNACK", "calories": 100, "protein_g": None, "carbs_g": None, "fat_g": None}
+        "meal_type": "SNACK", "calories": 100, "protein_g": None, "carbs_g": None, "fat_g": None,
+        "fiber_g": None, "sugar_g": None, "saturated_fat_g": None, "sodium_mg": None}
     assert fake.requests[0].url.params["filter"] == (
         'nutrition_log.interval.civil_start_time >= "2026-01-31" AND '
         'nutrition_log.interval.civil_start_time < "2026-02-01"')

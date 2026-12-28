@@ -26,15 +26,31 @@ This is a personal project. It is not affiliated with Google, Anthropic, or Open
 |---|---|
 | `log_meal` | Log foods with estimated calories and nutrients |
 | `log_water` | Log water |
-| `log_measurement` | Log weight or body fat |
+| `log_measurement` | Log weight, body fat, or height |
 | `log_exercise` | Log a workout |
 | `log_sleep` | Log a night of sleep or a nap |
-| `list_entries` | List individual entries from any source, including trackers |
+| `log_mood` | Log how you felt |
+| `log_symptoms` | Log symptoms |
+| `search_foods` | Find a food in Google's food list |
+| `log_found_food` | Log a food from that search, with Google's nutrition data |
+| `list_entries` | List individual entries from any source, including workouts, ECGs, and heart alerts |
+| `update_entry` | Change an entry this server added |
 | `delete_entries` | Delete entries this server added |
 | `get_daily_summary` | Show food, water, steps, exercise, sleep, resting heart rate, and weight by day |
+| `get_daily_metrics` | Show activity, heart, recovery, breathing, temperature, and running metrics by day |
+| `get_timeline` | Show one metric by minute, by hour, or reading by reading |
 | `analyze_relationship` | Measure how two daily metrics move together |
+| `get_profile` | Show your age, time zone, units, and stride length |
+| `update_settings` | Change your units or stride length |
+| `list_devices` | Show paired devices, battery levels, and last sync |
 
-Google Health does not let this server change or delete data that came from another app or device. Entries cannot be edited, so a correction means deleting the entry and logging it again.
+Google Health sets some limits.
+
+- This server cannot change or delete data that came from another app or device.
+- Foods logged with `log_meal` cannot be edited. Delete them and log them again.
+- Moods and symptoms can be logged and deleted but not read back.
+- Goals are not available to other apps.
+- Google offers no food search, so `search_foods` reads through the food list and may stop before the end.
 
 ## How it works
 
@@ -138,6 +154,10 @@ To run the server against your own Google Health account, follow [docs/setup.md]
 |---|---|
 | [server.py](src/mcp_google_health/server.py) | The tools |
 | [health.py](src/mcp_google_health/health.py) | The Google Health API client |
+| [metrics.py](src/mcp_google_health/metrics.py) | Metrics by day and through the day |
+| [foods.py](src/mcp_google_health/foods.py) | Food search |
+| [feelings.py](src/mcp_google_health/feelings.py) | The moods and symptoms Google accepts |
+| [account.py](src/mcp_google_health/account.py) | Profile, settings, and devices |
 | [auth.py](src/mcp_google_health/auth.py) | Google sign-in and the allowlist |
 | [analysis.py](src/mcp_google_health/analysis.py) | Correlations |
 | [startup.py](src/mcp_google_health/startup.py) | Faster cold starts on Cloud Run |
