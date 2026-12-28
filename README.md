@@ -64,7 +64,7 @@ My server is private, and access is by invitation. To ask for it, email me at th
 
 If I add you, I will send you the server address. Then follow [Configuring Agents](#configuring-agents). Accounts managed by a workplace or school do not work with Google Health.
 
-Know what you are agreeing to. Your health data passes through a server I run. Your sign-in tokens are encrypted, but I hold the key, so you are trusting me with access to your data. If that is not acceptable, run your own copy. You can withdraw access at any time from [your Google account](https://myaccount.google.com/connections).
+Know what you are agreeing to. Your health data passes through a server I run. Your sign-in tokens are encrypted, but I hold the key, so you are trusting me with access to your data. Every agent you connect gets the full set of permissions, read and write, so a misbehaving agent session can see or change anything this server can. If that is not acceptable, run your own copy. You can withdraw access at any time from [your Google account](https://myaccount.google.com/connections).
 
 ## Configuring Agents
 
@@ -145,6 +145,7 @@ cd mcp-google-health
 python3.14 -m venv .venv
 .venv/bin/pip install -r requirements.txt
 .venv/bin/pip install -e '.[dev]'
+.venv/bin/python -m ruff check
 .venv/bin/python -m pytest
 ```
 
@@ -167,7 +168,7 @@ To run the server against your own Google Health account, follow [docs/setup.md]
 1. For anything large, email me before you write it.
 2. Fork the repository and create a branch.
 3. Make one change per pull request, and add tests for new behavior.
-4. Run the tests.
+4. Run the linter and the tests.
 5. Open a pull request against `main`. Say what changed, why, and whether you tried it with a real Google Health account.
 
 Tests run on GitHub after I approve them for outside contributors. They must pass before a merge, and the branch must be up to date with `main`. Merging deploys to my live server, so I review changes to sign-in, dependencies, and workflows closely.

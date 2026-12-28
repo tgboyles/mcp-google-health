@@ -93,6 +93,7 @@ The script reads a week of steps, logs a 1 kcal test snack, reads it back, and d
 
 ```sh
 .venv/bin/pip install -e '.[dev]'
+.venv/bin/python -m ruff check
 .venv/bin/python -m pytest
 ```
 

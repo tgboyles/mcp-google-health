@@ -12,7 +12,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-dev = ["pytest>=9", "pytest-asyncio>=1.5"]
+dev = ["pytest>=9", "pytest-asyncio>=1.5", "ruff>=0.14"]
 
 [project.scripts]
 mcp-google-health = "mcp_google_health.server:main"
@@ -23,6 +23,13 @@ build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/mcp_google_health"]
+
+[tool.ruff]
+line-length = 100
+
+[tool.ruff.lint]
+# E and W are PEP 8. F catches unused imports and names.
+select = ["E", "W", "F"]
 
 [tool.pytest.ini_options]
 asyncio_mode = "auto"

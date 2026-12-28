@@ -516,8 +516,8 @@ async def daily_rows(client, start_date, end_date):
     for index in range((end_date - start_date).days + 1):
         day = start_date + timedelta(days=index)
         eaten = food.get(day, {})
-        protein = next((n.get("quantity", {}).get("gramsSum")
-                        for n in eaten.get("nutrients", []) if n.get("nutrient") == "PROTEIN"), None)
+        protein = next((n.get("quantity", {}).get("gramsSum") for n in eaten.get("nutrients", [])
+                        if n.get("nutrient") == "PROTEIN"), None)
         count = steps.get(day, {}).get("countSum")
         grams = weight.get(day, {}).get("weightGramsAvg")
         rows.append({
@@ -651,7 +651,8 @@ def build_server(auth, transport=None):
         minutes: Annotated[float, Field(ge=1, le=1440)],
         calories: Annotated[float, Field(ge=0, le=20000)] | None = None,
         distance_km: Annotated[float, Field(ge=0, le=1000)] | None = None,
-        name: Annotated[str, Field(max_length=100, description="Only used with OTHER")] | None = None,
+        name: Annotated[str, Field(
+            max_length=100, description="Only used with OTHER")] | None = None,
         notes: Annotated[str, Field(max_length=500)] | None = None,
     ) -> dict:
         """Add a workout the user did to Google Health.

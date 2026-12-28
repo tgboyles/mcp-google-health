@@ -108,7 +108,8 @@ def sign_in(web, callback=CALLBACK):
         "resource": URL + "/mcp"})
     page = web.get(step.headers["location"])
     fields = dict(re.findall(r'name="([^"]+)"[^>]*value="([^"]*)"', page.text))
-    approved = web.post(urlparse(step.headers["location"]).path, data={**fields, "action": "approve"})
+    approved = web.post(
+        urlparse(step.headers["location"]).path, data={**fields, "action": "approve"})
     to_google = urlparse(approved.headers["location"])
     assert to_google.netloc == "accounts.google.com"
     query = parse_qs(to_google.query)
