@@ -178,15 +178,9 @@ To run the server against your own Google Health account, follow [docs/setup.md]
 
 ## Submit a pull request
 
-1. For anything large, propose it in [Ideas](https://github.com/tgboyles/mcp-google-health/discussions/new?category=ideas) before you write it.
-2. Fork the repository and create a branch.
-3. Make one change per pull request, and add tests for new behavior.
-4. Run the linter and the tests.
-5. Open a pull request against `main`. Say what changed, why, and whether you tried it with a real Google Health account.
+Read [CONTRIBUTING.md](CONTRIBUTING.md) first. In short, propose anything large in [Ideas](https://github.com/tgboyles/mcp-google-health/discussions/new?category=ideas), make one change per pull request with tests, and run the linter and the tests before you push. Merging deploys to my live server, so I review changes to sign-in, dependencies, and workflows closely.
 
-Tests run on GitHub after I approve them for outside contributors. They must pass before a merge, and the branch must be up to date with `main`. Merging deploys to my live server, so I review changes to sign-in, dependencies, and workflows closely.
-
-Never commit credentials or real health data, including in tests and screenshots.
+Everyone who takes part agrees to follow the [code of conduct](CODE_OF_CONDUCT.md).
 
 ## Report a security problem
 
